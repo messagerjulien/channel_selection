@@ -38,43 +38,10 @@ ds = xarray.Dataset({'SPEED':(('x', 'y'),speed)},
 
 # Example - your x and y coordinates are in a Lambert Conformal projection
 data_crs = ccrs.LambertConformal(central_longitude=-100)
-print(data_crs)
-
+"""
 # Transform the point - src_crs is always Plate Carree for lat/lon grid
 x, y = data_crs.transform_point(-122.68, 21.2, src_crs=ccrs.PlateCarree())
 print(x, y)
 # Now you can select data
 ds.sel(x=x, y=y)
-"""
-
-# A 2D plot of the SPEED variable, assigning the coordinate values,
-# and plot the verticies of each point
-ds.SPEED.plot(x='longitude', y='latitude')
-plt.scatter(ds.longitude, ds.latitude)
-
-
-# I want to find the speed at a certain lat/lon point.
-lat = 21.22
-lon = -122.68
-
-# First, find the index of the grid point nearest a specific lat/lon.   
-abslat = np.abs(ds.latitude-lat)
-abslon = np.abs(ds.longitude-lon)
-c = np.maximum(abslon, abslat)
-
-([xloc], [yloc]) = np.where(c == np.min(c))
-
-# Now I can use that index location to get the values at the x/y diminsion
-point_ds = ds.sel(x=xloc, y=yloc)
-
-# Plot requested lat/lon point blue
-plt.scatter(lon, lat, color='b')
-plt.text(lon, lat, 'requested')
-
-# Plot nearest point in the array red
-plt.scatter(point_ds.longitude, point_ds.latitude, color='r')
-plt.text(point_ds.longitude, point_ds.latitude, 'nearest')
-
-plt.title('speed at nearest point: %s' % point_ds.SPEED.data)
-plt.show()
 """

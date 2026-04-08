@@ -1,7 +1,6 @@
 import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 import numpy as np
-from pathlib import Path
 from matplotlib.patches import Rectangle
 
 def map_plot(lats, lons, data, save=False):
@@ -59,8 +58,8 @@ def plot_exp(P_profile, T_profile, Q_profile, rad, Bt):
     ax4 = ax3.twiny()
     ax2 = ax1.twinx()
 
-    ax3.plot(T_profile[4:105], P_profile[4:105], label='T', c='red')
-    ax4.plot(Q_profile[4:105], P_profile[4:105], label='Q', c='blue')
+    ax3.plot(T_profile[4:105], P_profile[4:105], label='T', c='red', alpha=0.4)
+    ax4.plot(Q_profile[4:105], P_profile[4:105], label='Q', c='blue', alpha=0.4)
     ax3.set_ylabel('Pression')
     ax3.set_xlabel('Temperature')
     ax4.set_xlabel('Spec. Humidity')
@@ -80,5 +79,49 @@ def plot_exp(P_profile, T_profile, Q_profile, rad, Bt):
     ax1.grid(linestyle='dotted')
     ax3.grid(linestyle='dotted')
     ax1.set_xticks(np.arange(0, 8500, 500))
+    plt.show()
+
+
+def plot_multiple_profiles(stocklist, mean_T, mean_Q):
+    _, ax3 = plt.subplots()
+    ax4 = ax3.twiny()
+    
+    for k in range(len(stocklist)):
+        P_profile, T_profile, Q_profile, rad, Bt = stocklist[k]
+        ax3.plot(T_profile[4:105], P_profile[4:105], label='T', c='red', alpha=0.2)
+        ax4.plot(Q_profile[4:105], P_profile[4:105], label='Q', c='blue', alpha=0.2)
+    ax3.plot(mean_T[4:105], P_profile[4:105], label='T', c='red')
+    ax4.plot(mean_Q[4:105], P_profile[4:105], label='Q', c='blue')
+    
+    ax3.set_ylabel('Pression')
+    ax3.set_xlabel('Temperature')
+    ax4.set_xlabel('Spec. Humidity')
+    ax3.yaxis.set_inverted(True)
+    ax4.yaxis.set_inverted(True)
+    ax3.grid(linestyle='dotted')
+    plt.show()
+
+def plot_multiple_specters(stocklist, mean_Bt):
+    
+    fig, axes = plt.subplots(len(stocklist)+1, 1)
+    for k in range(len(stocklist)):
+        _, _, _, _, Bt = stocklist[k]
+        axes[k].plot(Bt, c='black')
+        axes[k].add_patch(Rectangle((0, min(Bt)), 2261, max(Bt)-min(Bt), facecolor="coral", alpha=0.2))
+        axes[k].add_patch(Rectangle((2261, min(Bt)), 3160, max(Bt)-min(Bt), facecolor="cornflowerblue", alpha=0.2))
+        axes[k].add_patch(Rectangle((5421, min(Bt)), 3040, max(Bt)-min(Bt), facecolor="yellow", alpha=0.2))
+        axes[k].grid(linestyle='dotted')
+
+    axes[-1].plot(mean_Bt, c='black')
+    axes[-1].add_patch(Rectangle((0, min(Bt)), 2261, max(Bt)-min(Bt), facecolor="coral", alpha=0.2))
+    axes[-1].add_patch(Rectangle((2261, min(Bt)), 3160, max(Bt)-min(Bt), facecolor="cornflowerblue", alpha=0.2))
+    axes[-1].add_patch(Rectangle((5421, min(Bt)), 3040, max(Bt)-min(Bt), facecolor="yellow", alpha=0.2))
+    axes[-1].grid(linestyle='dotted')
+
+    axes[-1].set_xlabel("Channel number")
+    #axes[-1].set_ylabel("Brillance temperature")
+    fig.supylabel('Brilliance temperature')
+
+    axes[-1].set_xticks(np.arange(0, 8500, 500))
     plt.show()
 

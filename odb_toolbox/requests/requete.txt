@@ -1,0 +1,3 @@
+select lat, lon, seqno, date, time, obsvalue, vertco_reference_1, datum_status, datum_event1, datum_event1.contam_cld_flag, cldcover, lsm, tsfc, zenith, emis_rtin, tausfc
+from hdr, body, modsurf, sat, radiance_body, radiance
+where sensor==16 and satellite_identifier==3

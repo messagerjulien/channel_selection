@@ -9,23 +9,37 @@ import sys
 import example_data as ex
 import numpy as np
 import pyrttov
-import matplotlib.pyplot as plt
-import matplotlib.patches as pch
+import pandas as pd
+import random
+import json
 
 #import get_profiles.test_epygram
 import plot_functions as pltt
 
+with open('odb_toolbox/config_odb.json') as f:
+        d = json.load(f)
+        print(d)
+
 rttov_installdir = '/cnrm/obs/data1/messagerj/rttov130'
-cwd = '/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/20250629T0600A/forecast/'
+cwd = f'/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{d['month']+d['day']}T{d['time']}00A/forecast/'
 humi = "profile_indian_HUMI.SPECIFI.txt"
 temperature = "profile_indian_TEMPERATURE.txt"
 pression = "profile_indian_PRESSION.txt"
 
 start = time.time()
 
-Q_profile = np.loadtxt(cwd+humi)
-T_profile = np.loadtxt(cwd+temperature)
-P_profile = np.loadtxt(cwd+pression)
+fa_dir = f"/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{d['month']+d['day']}T{d['time']}00A/forecast/"
+
+df = pd.read_csv(fa_dir+"profile_PQT.csv")
+profile_list = np.loadtxt(fa_dir+"profile_list.txt")
+#df = pd.read_csv("out.csv")
+random_profiles = random.sample(list(profile_list), 10)
+random_profile = random.sample(list(profile_list), 1)
+solo_df = df.loc[df.lat==random_profile[0][2]]
+Q_profile = solo_df.humidity.values
+T_profile = solo_df.temperature.values
+P_profile = solo_df.pression.values
+
 
 if __name__ == '__main__':
 
@@ -180,7 +194,7 @@ if __name__ == '__main__':
         # If there was an error the emissivities/BRDFs will not have been modified so it
         # is OK to continue and call RTTOV with calcemis/calcrefl set to TRUE everywhere
         sys.stderr.write("Error calling atlas: {!s}".format(e))
-"""
+    """
     # Call the RTTOV direct model for each instrument:
     # no arguments are supplied to runDirect so all loaded channels are
     # simulated
