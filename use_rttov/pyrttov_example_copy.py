@@ -13,29 +13,34 @@ import pandas as pd
 import random
 import json
 
-#import get_profiles.test_epygram
+
 import plot_functions as pltt
-
-with open('odb_toolbox/config_odb.json') as f:
-        d = json.load(f)
-        print(d)
-
-rttov_installdir = '/cnrm/obs/data1/messagerj/rttov130'
-cwd = f'/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{d['month']+d['day']}T{d['time']}00A/forecast/'
-humi = "profile_indian_HUMI.SPECIFI.txt"
-temperature = "profile_indian_TEMPERATURE.txt"
-pression = "profile_indian_PRESSION.txt"
 
 start = time.time()
 
+
+with open('configurations/config_odb.json') as f:
+        d = json.load(f)
+        print(d)
+
+
+### DIRECTORIES ###
+rttov_installdir = '/cnrm/obs/data1/messagerj/rttov130'
 fa_dir = f"/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{d['month']+d['day']}T{d['time']}00A/forecast/"
+
 
 df = pd.read_csv(fa_dir+"profile_PQT.csv")
 profile_list = np.loadtxt(fa_dir+"profile_list.txt")
-#df = pd.read_csv("out.csv")
+
+
 random_profiles = random.sample(list(profile_list), 10)
-random_profile = random.sample(list(profile_list), 1)
-solo_df = df.loc[df.lat==random_profile[0][2]]
+#random_profile = random.sample(list(profile_list), 1)
+random_list = np.loadtxt(fa_dir+"random_list.txt")
+
+
+
+
+solo_df = df.loc[np.abs(df.lat-random_list[0][2])<0.0001]
 Q_profile = solo_df.humidity.values
 T_profile = solo_df.temperature.values
 P_profile = solo_df.pression.values
@@ -51,7 +56,7 @@ if __name__ == '__main__':
     # ------------------------------------------------------------------------
 
     # Declare an instance of Profiles
-    nlevels = len(P_profile[4:105])
+    nlevels = len(P_profile)-1
     nprofiles = 2
     myProfiles = pyrttov.Profiles(nprofiles, nlevels)
 #    myProfiles = 1
@@ -70,14 +75,15 @@ if __name__ == '__main__':
 
     myProfiles.GasUnits = 2 #ex.gas_units
     #myProfiles.P = expand2nprofiles(ex.p_ex, nprofiles)
-    myProfiles.P = expand2nprofiles(P_profile[4:105], nprofiles)
+    myProfiles.P = expand2nprofiles(P_profile[1:], nprofiles)
     #myProfiles.T = expand2nprofiles(ex.t_ex, nprofiles)
-    myProfiles.T = expand2nprofiles(T_profile[4:105], nprofiles)
+    myProfiles.T = expand2nprofiles(T_profile[1:], nprofiles)
     # Modify the temperature of the second profile
     myProfiles.T[1, :] += 2
     #myProfiles.Q = expand2nprofiles(ex.q_ex, nprofiles)
-    myProfiles.Q = expand2nprofiles(Q_profile[4:105]*10**6, nprofiles)
-    myProfiles.CO2 = expand2nprofiles(ex.co2_ex, nprofiles)
+    myProfiles.Q = expand2nprofiles(Q_profile[1:]*10**6, nprofiles)
+    print(len(ex.ccco2_ex), nlevels)
+    myProfiles.CO2 = expand2nprofiles(ex.ccco2_ex[1:], nprofiles)
 
     myProfiles.Angles = ex.angles
     myProfiles.S2m = ex.s2m
@@ -85,6 +91,8 @@ if __name__ == '__main__':
     myProfiles.SurfType = ex.surftype
     myProfiles.SurfGeom = ex.surfgeom
     myProfiles.DateTimes = ex.datetimes
+
+
 
     # ------------------------------------------------------------------------
     # Set up Rttov instances for each instrument

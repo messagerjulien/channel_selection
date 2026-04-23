@@ -1,3 +1,5 @@
+##### EXPLOITATION DES FICHIERS LEVEL 1C #####
+
 import netCDF4
 import matplotlib.pyplot as plt
 cwd = '/cnrm/obs/data1/messagerj/metop_sample/metop_sample'
@@ -11,8 +13,9 @@ lats = file2read.variables['lat']
 data = temp[:]*1
 
 #plt.contourf(data[:, :, 1])
-cropped = data[:, :, 2000]
+cropped = data[:, :, 1]
 fig, ax = plt.subplots()
-sp=ax.scatter(lons[:, :], lats[:, :], c=cropped[:, :])
+cmap = plt.get_cmap('viridis', 14)
+sp=ax.scatter(lons[:, :], lats[:, :], c=cropped[:, :], cmap=cmap)
 fig.colorbar(sp)
 plt.show()

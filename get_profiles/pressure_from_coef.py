@@ -1,9 +1,10 @@
-import epygram
 import numpy as np
-from pathlib import Path
 
 cwd = '/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/20250629T0000A/forecast/'
-def convert_coefs(cwd):
+
+
+def read_coefs(cwd):
+    ### The coefficients being the same for every time in ARPEGE, there is only one file to read and save 
     with open(cwd+'hybrid_pressure_coefficients_ARP.txt', 'r') as myfile :
         lines = myfile.readlines()
 
@@ -22,14 +23,10 @@ def convert_coefs(cwd):
     return coefs_a, coefs_b
 
 
-
-fa_dir = Path("/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/20250629T0600A/forecast/")
-file = fa_dir/"SURFPRESSION.txt"
-
 def get_pressure_profile(surfpression_file, coordinates):    
     surfpression = surfpression_file[coordinates[0], coordinates[1]]
     s0_p = np.exp(surfpression)
-    A, B = convert_coefs(cwd)
+    A, B = read_coefs(cwd)
     pression = [(A[k] + B[k]*s0_p)*0.01 for k in range(len(A))]
     return pression
 

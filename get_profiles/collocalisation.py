@@ -12,6 +12,9 @@ def get_location(lats, lons, target_lat, target_lon):
     ([xloc], [yloc]) = np.where(c == np.min(c))
     return xloc, yloc
 
+####
+#### TRAVAIL EN PROGRÈS ####
+####
 
 lats = np.array([[21.138  , 21.14499, 21.15197, 21.15894, 21.16591],
                  [21.16287, 21.16986, 21.17684, 21.18382, 21.19079],

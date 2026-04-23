@@ -10,7 +10,7 @@ import json
 
 import plot_functions as pltt
 
-with open('odb_toolbox/config_odb.json') as f:
+with open('configurations/config_odb.json') as f:
         d = json.load(f)
         print(d)
 
@@ -23,7 +23,9 @@ fa_dir = f"/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{d['
 
 df = pd.read_csv(fa_dir+"profile_PQT.csv")
 profile_list = np.loadtxt(fa_dir+"profile_list.txt")
-random_list = random.sample(list(profile_list), 6)
+#random_list = random.sample(list(profile_list), 6)
+random_list = np.loadtxt(fa_dir+"random_list.txt")
+random_list = np.array([random_list[0], random_list[0]])
 
 
 
@@ -44,7 +46,7 @@ if __name__ == '__main__':
         # ------------------------------------------------------------------------
 
         # Declare an instance of Profiles
-        nlevels = len(P_profile[4:105])
+        nlevels = len(P_profile)-1
         nprofiles = 2
         myProfiles = pyrttov.Profiles(nprofiles, nlevels)
 
@@ -58,15 +60,15 @@ if __name__ == '__main__':
 
         myProfiles.GasUnits = 2 #ex.gas_units
         #myProfiles.P = expand2nprofiles(ex.p_ex, nprofiles)
-        myProfiles.P = expand2nprofiles(P_profile[4:105], nprofiles)
+        myProfiles.P = expand2nprofiles(P_profile[1:105], nprofiles)
         #myProfiles.T = expand2nprofiles(ex.t_ex, nprofiles)
-        myProfiles.T = expand2nprofiles(T_profile[4:105], nprofiles)
+        myProfiles.T = expand2nprofiles(T_profile[1:105], nprofiles)
         # Modify the temperature of the second profile
         myProfiles.T[1, :] += 2
         #myProfiles.Q = expand2nprofiles(ex.q_ex, nprofiles)
-        myProfiles.Q = expand2nprofiles(Q_profile[4:105]*10**6, nprofiles)
-        print(len(ex.co2_ex), nlevels)
-        myProfiles.CO2 = expand2nprofiles(ex.co2_ex, nprofiles)
+        myProfiles.Q = expand2nprofiles(Q_profile[1:105]*10**6, nprofiles)
+        print(len(ex.ccco2_ex), nlevels)
+        myProfiles.CO2 = expand2nprofiles(ex.ccco2_ex[1:105], nprofiles)
 
         myProfiles.Angles = ex.angles
         myProfiles.S2m = ex.s2m
@@ -74,7 +76,8 @@ if __name__ == '__main__':
         myProfiles.SurfType = ex.surftype
         myProfiles.SurfGeom = ex.surfgeom
         myProfiles.DateTimes = ex.datetimes
-
+        if k==1:
+                myProfiles.Skin[0][0] = 270.
         # ------------------------------------------------------------------------
         # Set up Rttov instances for each instrument
         # ------------------------------------------------------------------------
@@ -140,9 +143,14 @@ if __name__ == '__main__':
     mean_T = [np.mean([profile_stock[j][1][k] for j in range(len(profile_stock))]) for k in range(len(profile_stock[0][1]))]
     mean_Q = [np.mean([profile_stock[j][2][k] for j in range(len(profile_stock))]) for k in range(len(profile_stock[0][1]))]
     mean_bt = [np.mean([profile_stock[j][4][k] for j in range(len(profile_stock))]) for k in range(len(profile_stock[0][3]))]
-    
-    pltt.plot_multiple_profiles(profile_stock, mean_T, mean_Q)
-    pltt.plot_multiple_specters(profile_stock, mean_bt)
+
+    std_T = [np.std([profile_stock[j][1][k] for j in range(len(profile_stock))]) for k in range(len(profile_stock[0][1]))]
+    std_Q = [np.std([profile_stock[j][2][k] for j in range(len(profile_stock))]) for k in range(len(profile_stock[0][1]))]
+
+    pltt.plot_comparison(profile_stock[0][4], profile_stock[1][4], "Tempe = 295", "Tempe = 270")
+    #pltt.plot_map(random_list[:,2], random_list[:,3])
+    #pltt.plot_multiple_profiles(profile_stock, mean_T, mean_Q, std_T, std_Q)
+    #pltt.plot_multiple_specters(profile_stock, mean_bt)
         # ------------------------------------------------------------------------
         # Deallocate memory
         # ------------------------------------------------------------------------

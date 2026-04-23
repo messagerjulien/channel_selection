@@ -11,21 +11,18 @@ from pressure_from_coef import get_pressure_profile
 from collocalisation import get_location
 
 
-with open('odb_toolbox/config_odb.json') as f:
+### CONFIG ###
+with open('configurations/config_profile.json') as f:
         d = json.load(f)
         print(d)
 
-fa_dir = f'/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{d['month']}{d['day']}T{d['time']}00A/forecast/'
 
-# path
-#fa_dir = "/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{d['month']}29T0600A/forecast/"
+### PATH ###
+#fa_dir = f'/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{d['month']}{d['day']}T{d['time']}00A/forecast/'
 fa_file = "historic.arpege.tl1798-c22+0000:00.fa"
-#clim_fa_path = Path("/cnrm/obs/data1/alixs/spaceradar/data/forcast_model/clim_arpege.tl1798.01.m01.fa") 
-# original climat exp path: /cnrm/obs/data1/borderiesm/NO_SAVE/arpege/clim/clim_arpege.tl1798.01.m01
-#data_path = Path("/cnrm/obs/data1/alixs/spaceradar/data/forcast_model/historic.arpege.tl1798-c22+0003:00.fa.pkl")
-#orbit_traj_path = Path("/cnrm/obs/data1/alixs/spaceradar/data/inst_DPR/raw_obs/hdf5.dpr000.txt")
 
 
+### FUNCTIONS ###
 def store_fields(fa_dir, fa_file, profile_list):
     start_time = time.time()
     myfile = epygram.formats.resource(fa_dir+fa_file, 'r')
@@ -40,6 +37,8 @@ def store_fields(fa_dir, fa_file, profile_list):
         fa_lon = lons[xloc, yloc]
         fa_list.append([xloc, yloc, fa_lat, fa_lon])
     
+    np.savetxt(fa_dir+"profile_list.txt", fa_list)
+    print(f'filesaved in {fa_dir}')
     
     
     lats_list=[]
@@ -107,8 +106,19 @@ def store_fields(fa_dir, fa_file, profile_list):
         data.append([lats_list[k], lons_list[k], lvls_list[k], P_profile[k], Q_profile[k], T_profile[k]])
     df = pd.DataFrame(data, columns=["lat", "lon", "level", "pression", "humidity", "temperature"])
     df.to_csv(fa_dir+"profile_PQT.csv", index=False)
-    np.savetxt(fa_dir+"profile_list.txt", fa_list)
+    print(f"stored in {fa_dir}")
     print(time.time() - start_time, "endddd")
 
-profile_list = profile_listing()
-store_fields(fa_dir, fa_file, profile_list)
+ 
+def multiple_store_fields(month_list, day_list, reseau_list):
+    for month in month_list:
+        for day in day_list :
+            for reseau in reseau_list:
+                fa_dir = f'/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{month:02}{day:02}T{reseau:02}00A/forecast/'
+                profile_list = profile_listing(month, day, reseau)
+                store_fields(fa_dir, fa_file, profile_list)
+
+#profile_list = profile_listing()
+#store_fields(fa_dir, fa_file, profile_list)
+
+multiple_store_fields(d['month'], d['day'], d['time'])

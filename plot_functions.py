@@ -3,36 +3,25 @@ import cartopy.crs as ccrs
 import numpy as np
 from matplotlib.patches import Rectangle
 
-def map_plot(lats, lons, data, save=False):
+
+def plot_map(lats, lons, data=None, save_dir=None):
     fig = plt.figure()
     ax = plt.axes(projection = ccrs.PlateCarree())
     ax.coastlines()
     cmap = plt.get_cmap('viridis', 13)
-    sp=ax.scatter(lons[:], lats[:], c=data[:], s=0.4, cmap=cmap, vmin=190, vmax=320)
-    fig.colorbar(sp)
-    if save :
-        plt.savefig("profile2701.png")
+    if data is not None :
+        sp=ax.scatter(lons[:], lats[:], c=data[:], s=0.4, cmap=cmap, vmin=190, vmax=320)
+        fig.colorbar(sp)
+    else :
+        blue_colors = plt.cm.Blues(np.linspace(0.25,1,len(lons)))
+        sp=ax.scatter(lons[:], lats[:], s=9, c=blue_colors)
+
+    ax.set_xlim(-180, 180)
+    ax.set_ylim(-90, 90)
+    if save_dir :
+        plt.savefig(save_dir+"profile2701.png")
     else :
         plt.show()
-
-
-def convert_coefs(cwd):
-    with open(cwd+'hybrid_pressure_coefficients_ARP.txt', 'r') as myfile :
-        lines = myfile.readlines()
-
-    coefs_a = []
-    coefs_b = []
-
-    for i, line in enumerate(lines) :
-        elements = line.strip().split()
-        if i < 100 :
-            coef_a, coef_b = float(elements[3]), float(elements[7])
-        else :
-            coef_a, coef_b = float(elements[2]), float(elements[5])
-
-        coefs_a.append(coef_a)
-        coefs_b.append(coef_b)
-    return coefs_a, coefs_b
 
 
 def plot_vertical(cwd, pression, temp_profile, humi_profile):
@@ -58,8 +47,8 @@ def plot_exp(P_profile, T_profile, Q_profile, rad, Bt):
     ax4 = ax3.twiny()
     ax2 = ax1.twinx()
 
-    ax3.plot(T_profile[4:105], P_profile[4:105], label='T', c='red', alpha=0.4)
-    ax4.plot(Q_profile[4:105], P_profile[4:105], label='Q', c='blue', alpha=0.4)
+    ax3.plot(T_profile[1:105], P_profile[1:105], label='T', c='red', alpha=1)
+    ax4.plot(Q_profile[1:105], P_profile[1:105], label='Q', c='blue', alpha=1)
     ax3.set_ylabel('Pression')
     ax3.set_xlabel('Temperature')
     ax4.set_xlabel('Spec. Humidity')
@@ -82,16 +71,27 @@ def plot_exp(P_profile, T_profile, Q_profile, rad, Bt):
     plt.show()
 
 
-def plot_multiple_profiles(stocklist, mean_T, mean_Q):
+def plot_multiple_profiles(stocklist, mean_T, mean_Q, std_T, std_Q):
     _, ax3 = plt.subplots()
     ax4 = ax3.twiny()
-    
+    blue_colors = plt.cm.Blues(np.linspace(0.25,1,len(stocklist)))
+    red_colors = plt.cm.Reds(np.linspace(0.25,1,len(stocklist)))
     for k in range(len(stocklist)):
         P_profile, T_profile, Q_profile, rad, Bt = stocklist[k]
-        ax3.plot(T_profile[4:105], P_profile[4:105], label='T', c='red', alpha=0.2)
-        ax4.plot(Q_profile[4:105], P_profile[4:105], label='Q', c='blue', alpha=0.2)
-    ax3.plot(mean_T[4:105], P_profile[4:105], label='T', c='red')
-    ax4.plot(mean_Q[4:105], P_profile[4:105], label='Q', c='blue')
+        ax3.plot(T_profile[1:105], P_profile[1:105], label='T', c=red_colors[k], alpha=1)
+        ax4.plot(Q_profile[1:105], P_profile[1:105], label='Q', c=blue_colors[k], alpha=1)
+    ax3.plot(mean_T[1:105], P_profile[1:105], label='T', c='green')
+    ax4.plot(mean_Q[1:105], P_profile[1:105], label='Q', c='green')
+    ax3.plot([x+y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='black', linestyle='dashed')
+    ax3.plot([x-y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='black', linestyle='dashed')
+    ax4.plot([x+y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dashed')
+    ax4.plot([x-y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dashed')
+    ax3.plot([x+2*y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
+    ax3.plot([x-2*y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
+    ax4.plot([x+2*y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
+    ax4.plot([x-2*y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
+    
+
     
     ax3.set_ylabel('Pression')
     ax3.set_xlabel('Temperature')
@@ -101,12 +101,14 @@ def plot_multiple_profiles(stocklist, mean_T, mean_Q):
     ax3.grid(linestyle='dotted')
     plt.show()
 
+
 def plot_multiple_specters(stocklist, mean_Bt):
     
     fig, axes = plt.subplots(len(stocklist)+1, 1)
+    blue_colors = plt.cm.Blues(np.linspace(0.25,1,len(stocklist)))
     for k in range(len(stocklist)):
         _, _, _, _, Bt = stocklist[k]
-        axes[k].plot(Bt, c='black')
+        axes[k].plot(Bt, c=blue_colors[k])
         axes[k].add_patch(Rectangle((0, min(Bt)), 2261, max(Bt)-min(Bt), facecolor="coral", alpha=0.2))
         axes[k].add_patch(Rectangle((2261, min(Bt)), 3160, max(Bt)-min(Bt), facecolor="cornflowerblue", alpha=0.2))
         axes[k].add_patch(Rectangle((5421, min(Bt)), 3040, max(Bt)-min(Bt), facecolor="yellow", alpha=0.2))
@@ -119,9 +121,24 @@ def plot_multiple_specters(stocklist, mean_Bt):
     axes[-1].grid(linestyle='dotted')
 
     axes[-1].set_xlabel("Channel number")
-    #axes[-1].set_ylabel("Brillance temperature")
+    axes[-1].set_ylabel("Brillance temperature")
     fig.supylabel('Brilliance temperature')
 
     axes[-1].set_xticks(np.arange(0, 8500, 500))
     plt.show()
 
+def plot_comparison(specter1, specter2, nom1, nom2):
+    fig, ax = plt.subplots()
+    ax.plot([specter1[k] - specter2[k] for k in range(len(specter1))], c='black')
+    ax.axhline(0, linestyle='--')
+
+    ax.add_patch(Rectangle((0, -20), 2261, 60, facecolor="coral", alpha=0.2))
+    ax.add_patch(Rectangle((2261, -20), 3160, 60, facecolor="cornflowerblue", alpha=0.2))
+    ax.add_patch(Rectangle((5421, -20), 3040, 60, facecolor="yellow", alpha=0.2))
+    #ax.set_ylim((-1, 1))
+    
+    ax.grid(linestyle='dotted')
+    ax.set_ylabel("Brilliance temperature")
+    ax.set_xlabel("Channel number")
+    plt.title(f"Difference profile entre {nom1} et {nom2}")
+    plt.show()

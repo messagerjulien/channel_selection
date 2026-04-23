@@ -2,14 +2,14 @@
 
 import xarray as xr
 import json
-from plot_functions import map_plot
+from plot_functions import plot_map
 
 
 
 def profile_listing():
     
     
-    with open('odb_toolbox/config_odb.json') as f:
+    with open('configurations/config_odb.json') as f:
         d = json.load(f)
         print(d)
 
@@ -20,10 +20,10 @@ def profile_listing():
     channel = d['channel']
     parameter = d['parameter']
     condition = d['conditions']   
+    
+    screening_dir = f'/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{month:02}{day:02}T{time:02}00A/screening/ecma-iasi/'
 
-    screening_dir = f'/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{month}{day}T{time}00A/screening/ecma-iasi/'
-
-    filename = f'iasi_2025{month+day+time}_{block[0]}.nc'
+    filename = f'iasi_2025{month:02}{day:02}{time:02}_{block[0]}.nc'
 
     #process du fichier :
     dataset = xr.open_dataset(screening_dir+filename)
@@ -44,6 +44,8 @@ def profile_listing():
 
     lat = getattr(selected_data, var_dict['lat'])
     lon = getattr(selected_data, var_dict['lon'])
+    print(f"Number of obs remaining : {len(lat)}")
+    #plot_map(lat, lon, getattr(selected_data, var_dict[parameter]))
     return lat, lon
 
 
@@ -60,7 +62,7 @@ def get_from_conditions(dataset, channel, condition, var_dict):
     if condition["cld_cover"]:
         dataset = dataset.where(getattr(dataset, var_dict['cldcover'])==0.0, drop=True)
     if condition["zenith"]:
-        dataset =  dataset.where(getattr(dataset, var_dict['zenith'])<14, drop=True)
+        dataset =  dataset.where(getattr(dataset, var_dict['zenith'])<2.8, drop=True)
     return dataset
 
     conditions={
@@ -73,4 +75,4 @@ def get_from_conditions(dataset, channel, condition, var_dict):
     }
 
 #lat, lon = profile_listing()
-#map_plot(lat, lon, getattr(selected_data, var_dict[parameter]))
+#plot_map(lat, lon, getattr(selected_data, var_dict[parameter]))
