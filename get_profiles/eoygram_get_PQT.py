@@ -121,4 +121,30 @@ def multiple_store_fields(month_list, day_list, reseau_list):
 #profile_list = profile_listing()
 #store_fields(fa_dir, fa_file, profile_list)
 
-multiple_store_fields(d['month'], d['day'], d['time'])
+#multiple_store_fields(d['month'], d['day'], d['time'])
+
+def verify_humidity(filedir):
+    dataframe = pd.read_csv(filedir)
+    list_humidity = []
+    for k in range(len(dataframe.humidity)):
+        if dataframe.humidity[k]< 1.e-10 :
+            print('negative value found')
+            list_humidity.append(1.e-10)
+        else : 
+            list_humidity.append(dataframe.humidity[k])
+    print("wait")
+    data = []
+    for k in range(len(list_humidity)):
+        data.append([dataframe.lat.values[k], dataframe.lon.values[k], dataframe.level.values[k], dataframe.pression.values[k], list_humidity[k], dataframe.temperature.values[k]])
+    new_dataframe = pd.DataFrame(data, columns=["lat", "lon", "level", "pression", "humidity", "temperature"])
+    new_dataframe.to_csv(filedir, index=False)
+
+def multiple_verify_humidity(month_list, day_list, reseau_list):
+    for month in month_list:
+        for day in day_list :
+            for reseau in reseau_list:
+                fa_dir = f'/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{month:02}{day:02}T{reseau:02}00A/forecast/'
+                verify_humidity(fa_dir+"profile_PQT.csv")
+
+multiple_verify_humidity(d['month'], d['day'], d['time'])
+#verify_humidity('./profile_PQT.csv')

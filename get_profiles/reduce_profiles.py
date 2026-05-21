@@ -54,11 +54,17 @@ def multiple_point_reduction(months, days, time):
                 fa_dir = f'/cnrm/obs/data1/messagerj/NO_SAVE/vortex/arpege/4dvarfr/OPER/2025{month:02}{day:02}T{reseau:02}00A/forecast/'
                 profile_list = np.loadtxt(fa_dir+"profile_list.txt")
                 points_remaning = point_reduction(profile_list)
+                points_remaning = points_remaning.tolist()
+                for k in range(len(points_remaning)):
+                     points_remaning[k].append(f'{month:02}{day:02}{reseau:02}')
                 print(points_remaning, "nb of points remaining :", len(points_remaning))
                 reduced_points.extend(points_remaning)
     print(reduced_points, len(reduced_points))
     return reduced_points
                     
 reduced_points = multiple_point_reduction(d['month'], d['day'], d['time'])
-lats, lons = zip(*reduced_points)
-pltt.plot_map(lats, lons)
+lats, lons, strdate = zip(*reduced_points)
+df = pd.DataFrame(reduced_points, columns=["lat", "lon", "strdate"])
+df.to_csv("selection_alldate.csv", index=False)
+
+pltt.plot_selected_points(lats, lons, strdate)
