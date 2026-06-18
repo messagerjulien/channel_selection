@@ -32,7 +32,7 @@ def get_selected_profiles(lats, lons, datestrings, parameter) -> np.ndarray:
         outp[i, :] = profile_values[:]
     return outp
 
-def apply_surfaces(lats, lons, strdate, skin, s2m, modifier=1.0) -> np.ndarray:
+def apply_surfaces(lats, lons, strdate, skin, s2m, modifier_Q=1.0, modifier_T=0.0) -> np.ndarray:
     nprof = len(lats)
     
     for i in range(nprof):
@@ -45,11 +45,10 @@ def apply_surfaces(lats, lons, strdate, skin, s2m, modifier=1.0) -> np.ndarray:
         surftemp = solo_df.SURFTEMPERATURE
         skin[i, 0] = surftemp.values[0]
         t2m = getattr(solo_df, "CLSTEMPERATURE")
-        s2m[i, 1] = t2m.values[0]
+        s2m[i, 1] = t2m.values[0]+modifier_T
         q2m = getattr(solo_df, "CLSHUMI.SPECIFI")
-        s2m[i, 2] = q2m.values[0]*modifier
+        s2m[i, 2] = q2m.values[0]*modifier_Q
     return skin, s2m
-
 
 
 ### DIRECTORIES ###
@@ -66,8 +65,9 @@ allpression = get_selected_profiles(lats, lons, strdate, "pression")
 allhumi = get_selected_profiles(lats, lons, strdate, "humidity")
 alltemp = get_selected_profiles(lats, lons, strdate, "temperature")
 
+#pltf.plot_selected_points(lats, lons, strdate)
 
-def run_Rttov(modifier=1.0):
+def run_Rttov(modifier_Q=1.0, modifier_T=0.0, layers=[1050, 0]):
 
     # This example program simulates two profiles for each of three instruments
     # The example profile data are defined in example_data
@@ -97,12 +97,13 @@ def run_Rttov(modifier=1.0):
     myProfiles.GasUnits = 2 #ex.gas_units
     myProfiles.P = allpression[:, 1:105]
     myProfiles.T = alltemp[:, 1:105]
+    myProfiles.T[(myProfiles.P<max(layers)) & (myProfiles.P>min(layers))] += modifier_T
 
     # Modify the temperature of the second profile
     #myProfiles.T[1, :] += 2
     myProfiles.Q = allhumi[:, 1:105]*10**6
-    myProfiles.Q[:, :] *= modifier
-    #myProfiles.Q[:, :] *= 1.1
+    myProfiles.Q[(myProfiles.P<max(layers)) & (myProfiles.P>min(layers))] *= modifier_Q
+
 
     print(len(ex.ccco2_ex), nlevels)
     myProfiles.CO2 = expand2nprofiles(ex.ccco2_ex[1:], nprofiles)
@@ -122,7 +123,7 @@ def run_Rttov(modifier=1.0):
     surfgeom = np.tile(surfgeom, (nprofiles, 1))
     datetimes = np.tile(datetimes, (nprofiles, 1))
 
-    skin, s2m = apply_surfaces(lats, lons, strdate, skin, s2m, modifier=modifier)
+    skin, s2m = apply_surfaces(lats, lons, strdate, skin, s2m, modifier_Q=modifier_Q, modifier_T=modifier_T)
 
     myProfiles.Angles = angles
     myProfiles.S2m = s2m
@@ -139,10 +140,12 @@ def run_Rttov(modifier=1.0):
 
     # Create three Rttov objects for three instruments
     iasiRttov = pyrttov.Rttov()
+    iasingRttov = pyrttov.Rttov()
 
     # For HIRS and MHS we will read all channels, but we will read a subset
     # for SEVIRI
     nchan_iasi = 8461
+    nchan_iasing = 16921
 
     # For SEVIRI exclude ozone and hi-res vis channels (9 and 12) in this
     # example
@@ -170,79 +173,41 @@ def run_Rttov(modifier=1.0):
 
     iasiRttov.FileCoef = '{}/{}'.format(rttov_installdir,
                                           "rtcoef_rttov13/rttov13pred101L/rtcoef_metop_2_iasi_o3co2.dat")
+    
     iasiRttov.Options.AddInterp = True
     iasiRttov.Options.StoreTrans = True
     iasiRttov.Options.VerboseWrapper = True
     iasiRttov.Options.IrSeaEmisModel=1
 
+    iasingRttov.FileCoef = '{}/{}'.format(rttov_installdir,
+                                          "rtcoef_rttov13/rttov13pred101L/rtcoef_metopsg_1_iasing_o3co2.dat")
+    
+    iasingRttov.Options.AddInterp = True
+    iasingRttov.Options.StoreTrans = True
+    iasingRttov.Options.VerboseWrapper = True
+    iasingRttov.Options.IrSeaEmisModel=1
+
     # Load the instruments: for HIRS and MHS do not supply a channel list and
     # so read all channels
     try:
         iasiRttov.loadInst()#(chan_list_iasi)
+        iasingRttov.loadInst()
     except pyrttov.RttovError as e:
         sys.stderr.write("Error loading instrument(s): {!s}".format(e))
         sys.exit(1)
 
     # Associate the profiles with each Rttov instance
     iasiRttov.Profiles = myProfiles
-
-
-    # ------------------------------------------------------------------------
-    # Load the emissivity and BRDF atlases
-    # ------------------------------------------------------------------------
-
-    # Load the emissivity and BRDF atlases:
-    # - load data for the month in the profile data
-    # - load the IR emissivity atlas data for multiple instruments so it can be used for SEVIRI and HIRS
-    # - SEVIRI is the only VIS/NIR instrument we can use the single-instrument initialisation for the BRDF atlas
-    """
-    irAtlas = pyrttov.Atlas()
-    irAtlas.AtlasPath = '{}/{}'.format(rttov_installdir, "emis_data")
-    irAtlas.loadIrEmisAtlas(ex.datetimes[0][1], ang_corr=True) # Include angular correction, but do not initialise for single-instrument                               # Do not use BRDF atlas for sea surface types
-
-    # TELSEM2 atlas does not require an Rttov object to initialise
-    mwAtlas = pyrttov.Atlas()
-    mwAtlas.AtlasPath = '{}/{}'.format(rttov_installdir, "emis_data")
-    mwAtlas.loadMwEmisAtlas(ex.datetimes[0][1])
-
-    # Set up the surface emissivity/reflectance arrays and associate with the Rttov objects
-    #surfemisrefl_hirs = np.zeros((5,nprofiles,nchan_hirs), dtype=np.float64)
-    surfemisrefl_iasi = np.zeros((5,nprofiles,nchan_iasi), dtype=np.float64)
+    iasingRttov.Profiles = myProfiles
 
 
 
-    #hirsRttov.SurfEmisRefl = surfemisrefl_hirs
-    iasiRttov.SurfEmisRefl = surfemisrefl_iasi
-    
-    # ------------------------------------------------------------------------
-    # Call RTTOV
-    # ------------------------------------------------------------------------
-
-    # Surface emissivity/reflectance arrays must be initialised *before every call to RTTOV*
-    # Negative values will cause RTTOV to supply emissivity/BRDF values (i.e. equivalent to
-    # calcemis/calcrefl TRUE - see RTTOV user guide)
-
-    #surfemisrefl_hirs[:,:,:]   = -1.
-    surfemisrefl_iasi[:,:,:]    = -1.
-   
-
-    # Call emissivity and BRDF atlases
-    try:
-        # Do not supply a channel list for SEVIRI: this returns emissivity/BRDF values for all
-        # *loaded* channels which is what is required
-        #surfemisrefl_hirs[0,:,:] = irAtlas.getEmisBrdf(hirsRttov)
-        surfemisrefl_iasi[0,:,:] = irAtlas.getEmisBrdf(iasiRttov)
-
-    except pyrttov.RttovError as e:
-        # If there was an error the emissivities/BRDFs will not have been modified so it
-        # is OK to continue and call RTTOV with calcemis/calcrefl set to TRUE everywhere
-        sys.stderr.write("Error calling atlas: {!s}".format(e))
-    """
     # Call the RTTOV direct model for each instrument:
     # no arguments are supplied to runDirect so all loaded channels are
     # simulated
     try:
         iasiRttov.runDirect()
+        iasingRttov.runDirect()
     except pyrttov.RttovError as e:
         sys.stderr.write("Error running RTTOV direct model: {!s}".format(e))
         sys.exit(1)
@@ -262,35 +227,4 @@ def run_Rttov(modifier=1.0):
         print("  Ch #{:02d} refl={:f}".format(nchan_iasi,
                                                   iasiRttov.BtRefl[p, nchan_iasi-1]))
         print()
-    return myProfiles, iasiRttov
-myProfiles, iasiRttov = run_Rttov(modifier=1.0)
-myProfiles_11, iasiRttov_11 = run_Rttov(modifier=1.1)
-
-mean_T = [np.mean([myProfiles.T[j][k] for j in range(len(myProfiles.T))]) for k in range(len(myProfiles.T[0]))]
-mean_Q = [np.mean([myProfiles.Q[j][k] for j in range(len(myProfiles.Q))]) for k in range(len(myProfiles.Q[0]))]
-mean_rad = [np.mean([iasiRttov.Rads[j][k] for j in range(len(iasiRttov.Rads))]) for k in range(len(iasiRttov.Rads[0]))]
-mean_bt = [np.mean([iasiRttov.BtRefl[j][k] for j in range(len(iasiRttov.BtRefl))]) for k in range(len(iasiRttov.BtRefl[0]))]
-mean_bt_11 = [np.mean([iasiRttov_11.BtRefl[j][k] for j in range(len(iasiRttov_11.BtRefl))]) for k in range(len(iasiRttov_11.BtRefl[0]))]
-
-median_T = [np.median([myProfiles.T[j][k] for j in range(len(myProfiles.T))]) for k in range(len(myProfiles.T[0]))]
-median_Q = [np.median([myProfiles.Q[j][k] for j in range(len(myProfiles.Q))]) for k in range(len(myProfiles.Q[0]))]
-
-std_T = [np.std([myProfiles.T[j][k] for j in range(len(myProfiles.T))]) for k in range(len(myProfiles.T[0]))]
-std_Q = [np.std([myProfiles.Q[j][k] for j in range(len(myProfiles.Q))]) for k in range(len(myProfiles.Q[0]))]
-std_bt = [np.std([iasiRttov.BtRefl[j][k] for j in range(len(iasiRttov.BtRefl))]) for k in range(len(iasiRttov.BtRefl[0]))]
-
-mean_P = [np.mean([myProfiles.P[j][k] for j in range(len(myProfiles.P))]) for k in range(len(myProfiles.P[0]))]
-pltf.plot_exp(myProfiles.P[0], mean_T, mean_Q, mean_rad, mean_bt, std_Bt=[])
-#pltf.plot_exp(myProfiles.P[0], myProfiles.T[0], myProfiles.Q[0], iasiRttov.Rads[0,:], iasiRttov.BtRefl[0,:])
-pltf.plot_comparison(mean_bt, mean_bt_11, "No Modif", "Modif +10%")
-#pltf.plot_selected_points(lats, lons, strdate)
-#pltf.plot_multiple_profiles(myProfiles.P, myProfiles.T, myProfiles.Q, mean_T, mean_Q, std_T, std_Q, median_T, median_Q)
-end = time.time()
-print(f'time is {end-start} seconds')
-
-    # ------------------------------------------------------------------------
-    # Deallocate memory
-    # ------------------------------------------------------------------------
-
-    # Because of Python's garbage collector, there should be no need to
-    # explicitly deallocate memory
+    return myProfiles, iasiRttov, iasingRttov

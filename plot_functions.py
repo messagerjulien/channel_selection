@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 import numpy as np
 from matplotlib.patches import Rectangle
+from matplotlib.ticker import FormatStrFormatter
 
 
 def plot_map(lats, lons, data=None, save_dir=None):
@@ -31,15 +32,26 @@ def plot_selected_points(lats, lons, strdate, save_dir=None):
     ax.axhline(20, linestyle='--', c='black')
     ax.axhline(-60, linestyle='--', c='black')
     ax.axhline(60, linestyle='--', c='black')
+    ax.axvline(-120, linestyle='--', c='black', linewidth=0.5)
+    ax.axvline(-60, linestyle='--', c='black', linewidth=0.5)
+    ax.axvline(0, linestyle='--', c='black', linewidth=0.5)
+    ax.axvline(60, linestyle='--', c='black', linewidth=0.5)
+    ax.axvline(120, linestyle='--', c='black', linewidth=0.5)
+
+
+    ax.set_xticks([-120, -60, 0, 60, 120])
     ax.set_yticks([-60, -20, 20, 60])
+    plt.gca().xaxis.set_major_formatter(FormatStrFormatter('%d°'))
+    plt.gca().yaxis.set_major_formatter(FormatStrFormatter('%d°'))
     ax2 = ax.twinx()
     ax2.set_yticks([60, 20, -20, -60])
+    ax.tick_params(axis='both', which='major', labelsize=16)
     markers = ["X", "d", "o", "s"]
-    colors = ["springgreen", "gold", "peru", "darkturquoise"]
+    colors = ["springgreen", "gold", "peru", "dodgerblue"]
 
     for k in range(len(lons)):
         #if (int(strdate[k][:2])//3-1)==3:
-        sp=ax.scatter(lons[k], lats[k], s=40, c=colors[int(strdate[k][:2])//3-1], edgecolors='black', marker=markers[int(strdate[k][4:])//6])
+        sp=ax.scatter(lons[k], lats[k], s=50, c=colors[int(strdate[k][:2])//3-1], edgecolors='black', marker=markers[int(strdate[k][4:])//6])
 
     legend_labels = {'X' : '00',
                      'd' : '06',
@@ -48,7 +60,7 @@ def plot_selected_points(lats, lons, strdate, save_dir=None):
                      "springgreen" : 'March',
                     "gold" : 'June',
                     "peru" : 'September',
-                    "darkturquoise" : 'December'}
+                    "dodgerblue" : 'December'}
     
     custom_handles = [
         plt.scatter([-200], [-100], marker='X', color='k', alpha=0.4, label='X'),
@@ -58,14 +70,15 @@ def plot_selected_points(lats, lons, strdate, save_dir=None):
         plt.scatter([-200], [-100], marker='o', color="springgreen", alpha=0.8, label='springgreen', edgecolors='black'),
         plt.scatter([-200], [-100], marker='o', color="gold", alpha=0.8, label='gold', edgecolors='black'),
         plt.scatter([-200], [-100], marker='o', color='peru', alpha=0.8, label='peru', edgecolors='black'),
-        plt.scatter([-200], [-100], marker='o', color='darkturquoise', alpha=0.8, label='darkturquoise', edgecolors='black')
+        plt.scatter([-200], [-100], marker='o', color='dodgerblue', alpha=0.8, label='dodgerblue', edgecolors='black')
     ]
 
     plt.legend(
         handles=custom_handles,
         labels=[legend_labels[label.get_label()] for label in custom_handles],
         loc='upper left',
-        title='Legend'
+        title='Legend',
+        prop={'size': 10}
         )
     
     ax.set_xlim(-180, 180)
@@ -74,28 +87,9 @@ def plot_selected_points(lats, lons, strdate, save_dir=None):
         plt.savefig(save_dir+"profile2701.png")
     else :
         plt.show()
-    
-
-
-def plot_vertical(cwd, pression, temp_profile, humi_profile):
-
-    Q_profile = np.loadtxt(cwd+humi_profile)
-    T_profile = np.loadtxt(cwd+temp_profile)
-    P_profile = np.loadtxt(cwd+pression)
-
-    _, ax1 = plt.subplots()
-    ax2 =ax1.twiny()
-    ax1.plot(T_profile, P_profile, label='T', c='red')
-    ax2.plot(Q_profile, P_profile[:-1], label='Q', c='blue')
-    ax1.set_ylabel('Temperature')
-    ax2.set_ylabel('Spec. Humidity')
-    plt.gca().invert_yaxis()
-    ax1.grid()
-    plt.show()
 
 
 def plot_exp(P_profile, T_profile, Q_profile, rad, Bt, std_Bt=[]):
-    
     _, (ax1, ax3) = plt.subplots(1, 2, gridspec_kw={'width_ratios': [3, 1]})
     ax4 = ax3.twiny()
     ax2 = ax1.twinx()
@@ -108,7 +102,7 @@ def plot_exp(P_profile, T_profile, Q_profile, rad, Bt, std_Bt=[]):
     ax3.yaxis.set_inverted(True)
     ax4.yaxis.set_inverted(True)
 
-    #ax1.plot(rad, c='blue', alpha=0.7)
+    ax1.plot(rad, c='blue', alpha=0.3)
     ax2.plot(Bt, c='black')
     ax1.set_xlabel("Channel number")
     ax2.set_ylabel("Brillance temperature")
@@ -120,7 +114,6 @@ def plot_exp(P_profile, T_profile, Q_profile, rad, Bt, std_Bt=[]):
         ax2.plot([x+2*y for x,y in zip(Bt,std_Bt)], c='black', linestyle='dotted', alpha=0.5)
         ax2.plot([x-2*y for x,y in zip(Bt,std_Bt)], c='black', linestyle='dotted', alpha=0.5)
 
-
     ax1.add_patch(Rectangle((0, min(rad)), 2261, max(rad), facecolor="coral", alpha=0.2))
     ax1.add_patch(Rectangle((2261, min(rad)), 3160, max(rad), facecolor="cornflowerblue", alpha=0.2))
     ax1.add_patch(Rectangle((5421, min(rad)), 3040, max(rad), facecolor="yellow", alpha=0.2))
@@ -130,8 +123,9 @@ def plot_exp(P_profile, T_profile, Q_profile, rad, Bt, std_Bt=[]):
     ax2.set_ylim(200, 310)
     ax3.set_xlim(190, 310)
     ax4.set_xlim(-100, 18000)
-    ax1.set_xticks(np.arange(0, 8500, 500))
+    ax1.set_xticks(np.arange(0, 17000, 500))
     plt.show()
+
 
 def plot_profile(P_profile, Q_profile, T_profile, title="", savedir=""):
     plt.rcParams['figure.figsize']= 7,12
@@ -162,111 +156,166 @@ def plot_profile(P_profile, Q_profile, T_profile, title="", savedir=""):
         plt.show()
 
 
-
-
-def plot_multiple_profiles(P_profiles, T_profiles, Q_profiles, mean_T, mean_Q, std_T, std_Q, median_T, median_Q):
-    _, ax3 = plt.subplots()
-    ax4 = ax3.twiny()
+def plot_multiple_profiles(P_profiles, T_profiles, Q_profiles, mean_T, mean_Q, std_T, std_Q):
+    _, (ax3, ax4) = plt.subplots(1, 2)
+    #ax4 = ax3.twiny()
     blue_colors = plt.cm.Blues(np.linspace(0.25,1,len(P_profiles)))
     red_colors = plt.cm.Reds(np.linspace(0.25,1,len(P_profiles)))
     for k in range(len(P_profiles)):
         P_profile, T_profile, Q_profile = P_profiles[k], T_profiles[k], Q_profiles[k]
         ax3.plot(T_profile[1:105], P_profile[1:105], label='T', c=red_colors[k], alpha=1)
-        #ax4.plot(Q_profile[1:105], P_profile[1:105], label='Q', c=blue_colors[k], alpha=1)
-    ax3.plot(mean_T[1:105], P_profile[1:105], label='T mean', c='green')
-    #ax4.plot(mean_Q[1:105], P_profile[1:105], label='Q mean', c='green')
-    #ax3.plot(median_T[1:105], P_profile[1:105], label='T median', c='red', alpha=0.5)
-    #ax4.plot(median_Q[1:105], P_profile[1:105], label='Q median', c='blue', alpha=0.5)
+        ax4.plot(Q_profile[1:105], P_profile[1:105], label='Q', c=blue_colors[k], alpha=1)
+    ax3.plot(mean_T[1:105], P_profile[1:105], label='T mean', c='yellow', linewidth=4)
+    ax4.plot(mean_Q[1:105], P_profile[1:105], label='Q mean', c='yellow', linewidth=4)
 
-    ax3.plot([x+y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='black', linestyle='dashed')
-    ax3.plot([x-y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='black', linestyle='dashed')
-    #ax4.plot([x+y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dashed')
-    #ax4.plot([x-y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dashed')
+    
+    ax3.plot([x+y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='yellow', linestyle='dashed', linewidth=2.6)
+    ax3.plot([x-y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='yellow', linestyle='dashed', linewidth=2.6)
+    ax4.plot([x+y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='yellow', linestyle='dashed', linewidth=2.6)
+    ax4.plot([x-y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='yellow', linestyle='dashed', linewidth=2.6)
+    """
     ax3.plot([x+2*y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
     ax3.plot([x-2*y for x,y in zip(mean_T[1:105],std_T[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
-    #ax4.plot([x+2*y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
-    #ax4.plot([x-2*y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
-    
-    
-    ax3.set_ylabel('Pression')
-    ax3.set_xlabel('Temperature')
-    #ax4.set_xlabel('Spec. Humidity')
+    ax4.plot([x+2*y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
+    ax4.plot([x-2*y for x,y in zip(mean_Q[1:105],std_Q[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
+    """
+    ax3.set_ylabel('Pression (hPa)', fontsize=16)
+    ax4.set_ylabel('Pression (hPa)', fontsize=16)
+    ax3.set_xlabel('Temperature (K)', fontsize=16)
+    ax4.set_xlabel('Spec. Humidity (ppmv)', fontsize=16)
     ax3.yaxis.set_inverted(True)
-    #ax4.yaxis.set_inverted(True)
+    ax4.yaxis.set_inverted(True)
     ax3.set_xlim(175, 310)
-    #ax4.set_xlim(-4000, 25000)
+    ax4.set_xlim(-4000, 25000)
     ax3.grid(linestyle='dotted')
+    ax4.grid(linestyle='dotted')
+    ax3.tick_params(axis='both', which='major', labelsize=16)
+    ax4.tick_params(axis='both', which='major', labelsize=16)
     h1, l1 = ax3.get_legend_handles_labels()
     h2, l2 = ax4.get_legend_handles_labels()
-    #ax3.legend(h1+h2, l1+l2, loc=2)
 
     plt.show()
 
 
-def plot_multiple_specters(specters, mean_Bt):
-    
-    fig, axes = plt.subplots(len(specters)+1, 1)
-    blue_colors = plt.cm.Blues(np.linspace(0.25,1,len(specters)))
-    for k in range(len(specters)):
-        Bt = specters[k]
-        axes[k].plot(Bt, c=blue_colors[k])
-        axes[k].add_patch(Rectangle((0, min(Bt)), 2261, max(Bt)-min(Bt), facecolor="coral", alpha=0.2))
-        axes[k].add_patch(Rectangle((2261, min(Bt)), 3160, max(Bt)-min(Bt), facecolor="cornflowerblue", alpha=0.2))
-        axes[k].add_patch(Rectangle((5421, min(Bt)), 3040, max(Bt)-min(Bt), facecolor="yellow", alpha=0.2))
-        axes[k].grid(linestyle='dotted')
-
-    axes[-1].plot(mean_Bt, c='black')
-    axes[-1].add_patch(Rectangle((0, min(Bt)), 2261, max(Bt)-min(Bt), facecolor="coral", alpha=0.2))
-    axes[-1].add_patch(Rectangle((2261, min(Bt)), 3160, max(Bt)-min(Bt), facecolor="cornflowerblue", alpha=0.2))
-    axes[-1].add_patch(Rectangle((5421, min(Bt)), 3040, max(Bt)-min(Bt), facecolor="yellow", alpha=0.2))
-    axes[-1].grid(linestyle='dotted')
-
-    axes[-1].set_xlabel("Channel number")
-    axes[-1].set_ylabel("Brillance temperature")
-    fig.supylabel('Brilliance temperature')
-
-    axes[-1].set_xticks(np.arange(0, 8500, 500))
-    plt.show()
-
-def plot_comparison(specter1, specter2, nom1, nom2):
+def plot_specter(specter, varname, lim):
     fig, ax = plt.subplots()
-    #ax.plot(specter1, c='black')
-    ax.plot([specter1[k] - specter2[k] for k in range(len(specter1))], c='black')
+    ax.plot(specter, c='black')
+    pic = max(specter)
+    #ax.axhline(pic, linestyle=':')
+    ax.axhline(0, linestyle='--')
+    ax.add_patch(Rectangle((0, -100), 2261*2-1, 200, facecolor="coral", alpha=0.2))
+    ax.add_patch(Rectangle((2261*2-1, -100), 3160*2-1, 200, facecolor="cornflowerblue", alpha=0.2))
+    ax.add_patch(Rectangle((5421*2-1, -100), 3040*2-1, 200, facecolor="yellow", alpha=0.2))
+    ax.grid(linestyle='dotted')
+    ax.set_ylabel("Standard deviation")
+    ax.set_xlabel("Channel number")
+    ax.set_ylim(min(lim), max(lim))
+    #plt.title("Std des différences (Std(+10% - No Modif))")
+    plt.show()
+
+def plot_specter_max(specter, varname, lim, ind, maxxes, iasing=False):
+    fig, ax = plt.subplots()
+    ax.plot(specter, c='black')
+    pic = max(specter)
+    ax.axhline(pic, linestyle=':')
+    ax.axhline(0, linestyle='--')
+    ax.scatter(ind, maxxes, c='red', s=10)
+    for k in range(len(ind)):
+        ax.axvline(ind[k], linestyle='--', c='red', alpha=0.2)
+    if iasing:
+        ax.add_patch(Rectangle((0, -100), 2261*2-1, 200, facecolor="coral", alpha=0.2))
+        ax.add_patch(Rectangle((2261*2-1, -100), 3160*2-1, 200, facecolor="cornflowerblue", alpha=0.2))
+        ax.add_patch(Rectangle((5421*2-1, -100), 3040*2-1, 200, facecolor="yellow", alpha=0.2))
+    else :
+        ax.add_patch(Rectangle((0, -100), 2261, 200, facecolor="coral", alpha=0.2))
+        ax.add_patch(Rectangle((2261, -100), 3160, 200, facecolor="cornflowerblue", alpha=0.2))
+        ax.add_patch(Rectangle((5421, -100), 3040, 200, facecolor="yellow", alpha=0.2))
+    ax.grid(linestyle='dotted')
+    ax.set_ylabel(varname)
+    ax.set_xlabel("Channel number")
+    ax.set_ylim(min(lim), max(lim))
+    plt.xticks(ind)
+    plt.title(f"ind")
+    plt.show()
+
+
+def plot_multiple_specters(specter_iasi, specter_iasing, std_iasi, std_iasing):
+    
+    fig, axes = plt.subplots(2, 2)
+    blue_colors = plt.cm.Blues(np.linspace(0.25,1,2))
+    axes[0][0].set_title("IASI")
+    #axes[0][0].set_title("Mean of simulated specters")
+    axes[0][1].set_title("IASI-NG")
+    #axes[0][1].set_title("Mean of simulated specters")
+    #axes[1][0].set_title("Standard deviation of simulated specters")
+    #axes[1][1].set_title("Standard deviation of simulated specters")
+
+    axes[0][0].plot(specter_iasi, c=blue_colors[-1])
+    axes[0][0].add_patch(Rectangle((0, min(specter_iasi)), 2261, max(specter_iasi)-min(specter_iasi), facecolor="coral", alpha=0.2))
+    axes[0][0].add_patch(Rectangle((2261, min(specter_iasi)), 3160, max(specter_iasi)-min(specter_iasi), facecolor="cornflowerblue", alpha=0.2))
+    axes[0][0].add_patch(Rectangle((5421, min(specter_iasi)), 3040, max(specter_iasi)-min(specter_iasi), facecolor="yellow", alpha=0.2))
+    axes[0][0].grid(linestyle='dotted')
+    axes[0][0].set_xticks(np.arange(0, 8500, 1000))
+    axes[0][0].set_ylim(200, 300)
+
+    axes[1][0].plot(std_iasi, c=blue_colors[-1])
+    axes[1][0].add_patch(Rectangle((0, 0), 2261, 8, facecolor="coral", alpha=0.2))
+    axes[1][0].add_patch(Rectangle((2261, 0), 3160, 8, facecolor="cornflowerblue", alpha=0.2))
+    axes[1][0].add_patch(Rectangle((5421, 0), 3040, 8, facecolor="yellow", alpha=0.2))
+    axes[1][0].grid(linestyle='dotted')
+    axes[1][0].set_xticks(np.arange(0, 8500, 1000))
+    axes[1][0].set_ylim(0, 8)
+
+
+    axes[0][1].plot(specter_iasing, c=blue_colors[-1])
+    axes[0][1].add_patch(Rectangle((0, min(specter_iasing)), 2261*2-1, max(specter_iasing)-min(specter_iasing), facecolor="coral", alpha=0.2))
+    axes[0][1].add_patch(Rectangle((2261*2-1, min(specter_iasing)), 3160*2-1, max(specter_iasing)-min(specter_iasing), facecolor="cornflowerblue", alpha=0.2))
+    axes[0][1].add_patch(Rectangle((5421*2-1, min(specter_iasing)), 3040*2-1, max(specter_iasing)-min(specter_iasing), facecolor="yellow", alpha=0.2))
+    axes[0][1].grid(linestyle='dotted')
+    axes[0][1].set_ylim(200, 300)
+
+    axes[1][1].plot(std_iasing, c=blue_colors[-1])
+    axes[1][1].add_patch(Rectangle((0, 0), 2261*2-1, 8, facecolor="coral", alpha=0.2))
+    axes[1][1].add_patch(Rectangle((2261*2-1, 0), 3160*2-1, 8, facecolor="cornflowerblue", alpha=0.2))
+    axes[1][1].add_patch(Rectangle((5421*2-1, 0), 3040*2-1, 8, facecolor="yellow", alpha=0.2))
+    axes[1][1].grid(linestyle='dotted')
+    axes[1][1].set_ylim(0, 8)
+
+    axes[0][0].set_xlabel("Channel number", fontsize=13)
+    axes[1][0].set_xlabel("Channel number", fontsize=13)
+    axes[0][1].set_xlabel("Channel number", fontsize=13)
+    axes[1][1].set_xlabel("Channel number", fontsize=13)
+    axes[0][0].set_ylabel("Mean of brightness temperature (K)", fontsize=12)
+    axes[0][1].set_ylabel("Mean of brightness temperature (K)", fontsize=12)
+    axes[1][0].set_ylabel("Standard deviation of brightness temperature (K)", fontsize=12)
+    axes[1][1].set_ylabel("Standard deviation of brightness temperature (K)", fontsize=12)
+
+    axes[0][0].tick_params(axis='both', which='major', labelsize=14)
+    axes[1][0].tick_params(axis='both', which='major', labelsize=14)
+    axes[0][1].tick_params(axis='both', which='major', labelsize=14)
+    axes[1][1].tick_params(axis='both', which='major', labelsize=14)
+
+    axes[0][0].set_xlim([2261, 5421])
+    axes[1][0].set_xlim([2261, 5421])
+    axes[0][1].set_xlim([2261*2-1, 5421*2-1])
+    axes[1][1].set_xlim([2261*2-1, 5421*2-1])
+
+    #axes[1][1].set_xticks(np.arange(0, 17000, 1000))
+    plt.show()
+
+
+def plot_comparison(specter1, specter2, nom1, nom2, var=""):
+    fig, ax = plt.subplots()
+    ax.plot([specter2[k] - specter1[k] for k in range(len(specter1))], c='black')
     ax.axhline(0, linestyle='--')
 
     ax.add_patch(Rectangle((0, -100), 2261, 200, facecolor="coral", alpha=0.2))
     ax.add_patch(Rectangle((2261, -100), 3160, 200, facecolor="cornflowerblue", alpha=0.2))
     ax.add_patch(Rectangle((5421, -100), 3040, 200, facecolor="yellow", alpha=0.2))
-    #ax.set_ylim((-1, 1))
+    ax.set_ylim((-1.0, 0))
     
     ax.grid(linestyle='dotted')
-    ax.set_ylabel("Brilliance temperature")
+    ax.set_ylabel(var)
     ax.set_xlabel("Channel number")
-    plt.title(f"Difference profile entre {nom1} et {nom2} ({nom1} - {nom2})")
-    plt.show()
-
-
-def plot_profile_comparison(T_1, Q_1, T_2, Q_2, stdT1, stdQ1, stdT2, stdQ2, P_profile, nom1, nom2):
-    _, ax3 = plt.subplots()
-    ax4 = ax3.twiny()
-    ax3.plot(T_1[1:105], P_profile[1:105], label='T', c='red', alpha=0.6)
-    ax4.plot(Q_1[1:105], P_profile[1:105], label='Q', c='blue', alpha=0.6)
-    ax3.plot([x+y for x,y in zip(T_1[1:105],stdT1[1:105])], P_profile[1:105], c='black', linestyle='dashed')
-    ax3.plot([x-y for x,y in zip(T_1[1:105],stdT1[1:105])], P_profile[1:105], c='black', linestyle='dashed')
-    ax4.plot([x+y for x,y in zip(Q_1[1:105],stdQ1[1:105])], P_profile[1:105], c='black', linestyle='dashed')
-    ax4.plot([x-y for x,y in zip(Q_1[1:105],stdQ1[1:105])], P_profile[1:105], c='black', linestyle='dashed')
-    ax3.plot([x+2*y for x,y in zip(T_1[1:105],stdT1[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
-    ax3.plot([x-2*y for x,y in zip(T_1[1:105],stdT1[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
-    ax4.plot([x+2*y for x,y in zip(Q_1[1:105],stdQ1[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
-    ax4.plot([x-2*y for x,y in zip(Q_1[1:105],stdQ1[1:105])], P_profile[1:105], c='black', linestyle='dotted', alpha=0.5)
-
-    ax3.plot(T_2[1:105], P_profile[1:105], label='T', c='red')
-    ax4.plot(Q_2[1:105], P_profile[1:105], label='Q', c='blue')
-
-    ax3.set_ylabel('Pression')
-    ax3.set_xlabel('Temperature')
-    ax4.set_xlabel('Spec. Humidity')
-    ax3.yaxis.set_inverted(True)
-    ax4.yaxis.set_inverted(True)
-    ax3.grid(linestyle='dotted')
+    plt.title(f"Difference entre {nom1} et {nom2} ({nom2} - {nom1})")
     plt.show()
