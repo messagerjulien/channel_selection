@@ -3,7 +3,6 @@
 # with the emissivity and BRDF atlases
 
 # Three Rttov instances are created representing three instruments
-import time
 import sys
 
 import example_data as ex
@@ -12,9 +11,8 @@ import pyrttov
 import pandas as pd
 
 from filter_points.select_zones import filter_latitudes
-import plot_functions as pltf
+from plot_functions import plot_selected_points
 
-start = time.time()
 
 
 def get_selected_profiles(lats, lons, datestrings, parameter) -> np.ndarray:
@@ -32,7 +30,7 @@ def get_selected_profiles(lats, lons, datestrings, parameter) -> np.ndarray:
         outp[i, :] = profile_values[:]
     return outp
 
-def apply_surfaces(lats, lons, strdate, skin, s2m, modifier_Q=1.0, modifier_T=0.0) -> np.ndarray:
+def apply_surfaces(lats, lons, strdate, skin, s2m, modifier_Q=1.0, modifier_T=0.0, modifier_Skin=0.0) -> np.ndarray:
     nprof = len(lats)
     
     for i in range(nprof):
@@ -43,7 +41,7 @@ def apply_surfaces(lats, lons, strdate, skin, s2m, modifier_Q=1.0, modifier_T=0.
         df = pd.read_csv(fa_dir+"surface_fields.csv")
         solo_df = df.loc[np.abs(df.lat-lat)<0.0001]
         surftemp = solo_df.SURFTEMPERATURE
-        skin[i, 0] = surftemp.values[0]
+        skin[i, 0] = surftemp.values[0]+modifier_Skin
         t2m = getattr(solo_df, "CLSTEMPERATURE")
         s2m[i, 1] = t2m.values[0]+modifier_T
         q2m = getattr(solo_df, "CLSHUMI.SPECIFI")
@@ -65,9 +63,9 @@ allpression = get_selected_profiles(lats, lons, strdate, "pression")
 allhumi = get_selected_profiles(lats, lons, strdate, "humidity")
 alltemp = get_selected_profiles(lats, lons, strdate, "temperature")
 
-#pltf.plot_selected_points(lats, lons, strdate)
+#plot_selected_points(lats, lons, strdate)
 
-def run_Rttov(modifier_Q=1.0, modifier_T=0.0, layers=[1050, 0]):
+def run_Rttov(modifier_Q=1.0, modifier_T=0.0, modifier_Skin=0.0, layers=[1050, 0]):
 
     # This example program simulates two profiles for each of three instruments
     # The example profile data are defined in example_data
@@ -80,7 +78,7 @@ def run_Rttov(modifier_Q=1.0, modifier_T=0.0, layers=[1050, 0]):
     nlevels = len(allpression[0])-1
     nprofiles = len(filtered_list)
     myProfiles = pyrttov.Profiles(nprofiles, nlevels)
-#    myProfiles = 1
+
 
 
     # Associate the profiles and other data from example_data.h with myProfiles
@@ -123,7 +121,7 @@ def run_Rttov(modifier_Q=1.0, modifier_T=0.0, layers=[1050, 0]):
     surfgeom = np.tile(surfgeom, (nprofiles, 1))
     datetimes = np.tile(datetimes, (nprofiles, 1))
 
-    skin, s2m = apply_surfaces(lats, lons, strdate, skin, s2m, modifier_Q=modifier_Q, modifier_T=modifier_T)
+    skin, s2m = apply_surfaces(lats, lons, strdate, skin, s2m, modifier_Q=modifier_Q, modifier_T=modifier_T, modifier_Skin=modifier_Skin)
 
     myProfiles.Angles = angles
     myProfiles.S2m = s2m

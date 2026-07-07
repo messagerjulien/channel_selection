@@ -196,6 +196,12 @@ def plot_multiple_profiles(P_profiles, T_profiles, Q_profiles, mean_T, mean_Q, s
 
     plt.show()
 
+def plot_weight_functions(P_profile, weight_functions):
+    for k in range(len(weight_functions)):
+        plt.plot(weight_functions[k], P_profile[1:104], alpha=1)
+    plt.gca().invert_yaxis()
+    plt.show()
+
 
 def plot_specter(specter, varname, lim):
     fig, ax = plt.subplots()
@@ -220,8 +226,6 @@ def plot_specter_max(specter, varname, lim, ind, maxxes, iasing=False):
     ax.axhline(pic, linestyle=':')
     ax.axhline(0, linestyle='--')
     ax.scatter(ind, maxxes, c='red', s=10)
-    for k in range(len(ind)):
-        ax.axvline(ind[k], linestyle='--', c='red', alpha=0.2)
     if iasing:
         ax.add_patch(Rectangle((0, -100), 2261*2-1, 200, facecolor="coral", alpha=0.2))
         ax.add_patch(Rectangle((2261*2-1, -100), 3160*2-1, 200, facecolor="cornflowerblue", alpha=0.2))
