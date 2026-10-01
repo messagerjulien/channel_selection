@@ -198,7 +198,7 @@ def plot_multiple_profiles(P_profiles, T_profiles, Q_profiles, mean_T, mean_Q, s
 
 def plot_weight_functions(P_profile, weight_functions):
     for k in range(len(weight_functions)):
-        plt.plot(weight_functions[k], P_profile[1:104], alpha=1)
+        plt.plot(weight_functions[k], P_profile.values[0][1:-1], alpha=1)
     plt.gca().invert_yaxis()
     plt.show()
 
@@ -222,18 +222,20 @@ def plot_specter(specter, varname, lim):
 def plot_specter_max(specter, varname, lim, ind, maxxes, iasing=False):
     fig, ax = plt.subplots()
     ax.plot(specter, c='black')
-    pic = max(specter)
-    ax.axhline(pic, linestyle=':')
-    ax.axhline(0, linestyle='--')
-    ax.scatter(ind, maxxes, c='red', s=10)
+    for k in range(len(ind)):
+        ax.axvline(ind[k], c='red')
+    #pic = max(specter)
+    #ax.axhline(pic, linestyle=':')
+    #ax.axhline(0, linestyle='--')
+    #ax.scatter(ind, maxxes, c='red', s=10)
     if iasing:
-        ax.add_patch(Rectangle((0, -100), 2261*2-1, 200, facecolor="coral", alpha=0.2))
-        ax.add_patch(Rectangle((2261*2-1, -100), 3160*2-1, 200, facecolor="cornflowerblue", alpha=0.2))
-        ax.add_patch(Rectangle((5421*2-1, -100), 3040*2-1, 200, facecolor="yellow", alpha=0.2))
+        ax.add_patch(Rectangle((0, -100), 2261*2-1, 400, facecolor="coral", alpha=0.2))
+        ax.add_patch(Rectangle((2261*2-1, -100), 3160*2-1, 400, facecolor="cornflowerblue", alpha=0.2))
+        ax.add_patch(Rectangle((5421*2-1, -100), 3040*2-1, 400, facecolor="yellow", alpha=0.2))
     else :
-        ax.add_patch(Rectangle((0, -100), 2261, 200, facecolor="coral", alpha=0.2))
-        ax.add_patch(Rectangle((2261, -100), 3160, 200, facecolor="cornflowerblue", alpha=0.2))
-        ax.add_patch(Rectangle((5421, -100), 3040, 200, facecolor="yellow", alpha=0.2))
+        ax.add_patch(Rectangle((0, -100), 2261, 400, facecolor="coral", alpha=0.2))
+        ax.add_patch(Rectangle((2261, -100), 3160, 400, facecolor="cornflowerblue", alpha=0.2))
+        ax.add_patch(Rectangle((5421, -100), 3040, 400, facecolor="yellow", alpha=0.2))
     ax.grid(linestyle='dotted')
     ax.set_ylabel(varname)
     ax.set_xlabel("Channel number")
@@ -323,3 +325,34 @@ def plot_comparison(specter1, specter2, nom1, nom2, var=""):
     ax.set_xlabel("Channel number")
     plt.title(f"Difference entre {nom1} et {nom2} ({nom2} - {nom1})")
     plt.show()
+
+def plot_largest_channels(dict_largest):
+    plt.bar([str(list(dict_largest.keys())[k]) for k in range(len(dict_largest))], dict_largest.values())
+    plt.show()
+
+def plot_combined_histogram(specter, dict_largest, namefile, P_profile, weight_functions, chan_min, chan_max):
+    fig, (ax1, ax3) = plt.subplots(1,2, gridspec_kw={'width_ratios': [5, 1]})
+    ax2 = ax1.twinx()
+    axup = ax1.twiny()
+
+    ax1.add_patch(Rectangle((chan_min,float(min(specter))-10.), chan_max-chan_min, float(max(specter)-min(specter))+10., facecolor="cornflowerblue", alpha=0.2))
+    ax1.plot(specter, c='black', alpha=0.6)
+    ax2.bar([list(dict_largest.keys())[k]for k in range(len(dict_largest))], dict_largest.values(), color='red', width=6., alpha=0.8)
+    #for k in range(len(dict_largest)):
+    #    ax2.axvline(ind[k], c='red')
+    for k in list(weight_functions.keys()):
+        ax3.plot(weight_functions[k], P_profile[1:-1], alpha=1, label=k)
+    ax3.legend(bbox_to_anchor=(1.04, 1), fontsize=7)
+    axup.set_xlim((chan_min, chan_max))
+    ax1.set_xlim((chan_min, chan_max))
+    ax1.set_ylim((min(specter), max(specter)))
+    ax2.set_ylim((0, 228))
+    ax3.invert_yaxis()
+    key_list = [list(dict_largest.keys())[k]for k in range(len(dict_largest))]
+    axup.set_xticks(key_list, labels=key_list, rotation=60)
+    ax1.set_ylabel("Mean of brightness temperature (K)", fontsize=12)
+    ax2.set_ylabel("Frequency of selection")
+    ax1.set_xlabel("Channel number")
+    fig.set_figheight(6)
+    fig.set_figwidth(25)
+    plt.savefig(f'storage/chan_selection_outputs/{namefile}.png')

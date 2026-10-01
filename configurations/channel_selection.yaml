@@ -1,0 +1,8 @@
+---
+instrument : 'iasi'
+layers : [ 1050, 900, 800, 700, 600, 500, 400, 300, 200, 100, 0 ]
+number_channels : 30
+order : ['humi', 'temp']
+peak : 'pressure_peak'
+band : 'both'
+by_layers : False

@@ -53,19 +53,33 @@ def apply_surfaces(lats, lons, strdate, skin, s2m, modifier_Q=1.0, modifier_T=0.
 rttov_installdir = '/cnrm/obs/data1/messagerj/rttov130'
 
 
-profile_list = pd.read_csv("selection_coast.csv", dtype={'lat': np.float64, 'lon': np.float64, 'strdate': str})
-filtered_list = filter_latitudes(profile_list, [0, 90])
-lats = filtered_list.lat.values
-lons = filtered_list.lon.values
-strdate = filtered_list.strdate.values
 
-allpression = get_selected_profiles(lats, lons, strdate, "pression")
-allhumi = get_selected_profiles(lats, lons, strdate, "humidity")
-alltemp = get_selected_profiles(lats, lons, strdate, "temperature")
+def run_Rttov(selected_data=None, modifier_Q=1.0, modifier_T=0.0, modifier_Skin=0.0, layers=[1050, 0]):
 
-#plot_selected_points(lats, lons, strdate)
+    profile_list = pd.read_csv("storage/selection_code.csv", dtype={'lat': np.float64, 'lon': np.float64, 'strdate': str})
+    if selected_data == None :
+        pass
+    elif type(selected_data)==str:
+        if selected_data in ['spring', 'summer', 'fall', 'winter']:
+            pass
+        else :
+            profile_list = profile_list[profile_list.profile_id == selected_data]
+    elif type(selected_data)== list:
+        if type(selected_data[0]) == str :
+            profile_list = profile_list[profile_list.profile_id in selected_data]
+        elif type(selected_data[0]) == int :
+            profile_list = filter_latitudes(profile_list, [0, 90])
+        else :
+            pass
 
-def run_Rttov(modifier_Q=1.0, modifier_T=0.0, modifier_Skin=0.0, layers=[1050, 0]):
+    lats = profile_list.lat.values
+    lons = profile_list.lon.values
+    strdate = profile_list.strdate.values
+
+    allpression = get_selected_profiles(lats, lons, strdate, "pression")
+    allhumi = get_selected_profiles(lats, lons, strdate, "humidity")
+    alltemp = get_selected_profiles(lats, lons, strdate, "temperature")
+
 
     # This example program simulates two profiles for each of three instruments
     # The example profile data are defined in example_data
@@ -76,7 +90,7 @@ def run_Rttov(modifier_Q=1.0, modifier_T=0.0, modifier_Skin=0.0, layers=[1050, 0
 
     # Declare an instance of Profiles
     nlevels = len(allpression[0])-1
-    nprofiles = len(filtered_list)
+    nprofiles = len(profile_list)
     myProfiles = pyrttov.Profiles(nprofiles, nlevels)
 
 
@@ -214,9 +228,6 @@ def run_Rttov(modifier_Q=1.0, modifier_T=0.0, modifier_Skin=0.0, layers=[1050, 0
     # Print out some of the output
     # ------------------------------------------------------------------------
 
-    print()
-    print("SELECTED OUTPUT")
-    print()
 
 
     print("IASI visible channel reflectances, channels 1-3")

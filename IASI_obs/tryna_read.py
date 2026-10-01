@@ -2,7 +2,14 @@
 
 import netCDF4
 import matplotlib.pyplot as plt
-cwd = '/cnrm/obs/data1/messagerj/metop_sample/metop_sample'
+import cartopy.crs as ccrs
+
+with open('/cnrm/obs/data1/messagerj/iasi_channels_314', 'r') as file:
+    data = file.read()
+
+d = eval(data) 
+
+cwd = '/cnrm/obs/data1/messagerj/NO_SAVE/metop_sample/20250629'
 file2read = netCDF4.Dataset(cwd+'/IASIL1_20250628T233854Z_20250629T012053Z_epct_9a1fca36_F.nc','r')
 
 print(file2read.variables.keys())
@@ -14,7 +21,10 @@ data = temp[:]*1
 
 #plt.contourf(data[:, :, 1])
 cropped = data[:, :, 1]
-fig, ax = plt.subplots()
+fig = plt.figure()
+ax = plt.axes(projection = ccrs.PlateCarree())
+ax.coastlines()
+#fig, ax = plt.subplots()
 cmap = plt.get_cmap('viridis', 14)
 sp=ax.scatter(lons[:, :], lats[:, :], c=cropped[:, :], cmap=cmap)
 fig.colorbar(sp)
