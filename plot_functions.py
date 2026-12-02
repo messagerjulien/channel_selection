@@ -330,7 +330,7 @@ def plot_largest_channels(dict_largest):
     plt.bar([str(list(dict_largest.keys())[k]) for k in range(len(dict_largest))], dict_largest.values())
     plt.show()
 
-def plot_combined_histogram(specter, dict_largest, namefile, P_profile, weight_functions, chan_min, chan_max):
+"""def plot_combined_histogram(specter, dict_largest, namefile, P_profile, weight_functions, chan_min, chan_max):
     fig, (ax1, ax3) = plt.subplots(1,2, gridspec_kw={'width_ratios': [5, 1]})
     ax2 = ax1.twinx()
     axup = ax1.twiny()
@@ -341,7 +341,7 @@ def plot_combined_histogram(specter, dict_largest, namefile, P_profile, weight_f
     #for k in range(len(dict_largest)):
     #    ax2.axvline(ind[k], c='red')
     for k in list(weight_functions.keys()):
-        ax3.plot(weight_functions[k], P_profile[1:-1], alpha=1, label=k)
+        ax3.plot(weight_functions[k], P_profile[1:-1], alpha=1, label=k)#[1:-1]
     ax3.legend(bbox_to_anchor=(1.04, 1), fontsize=7)
     axup.set_xlim((chan_min, chan_max))
     ax1.set_xlim((chan_min, chan_max))
@@ -353,6 +353,52 @@ def plot_combined_histogram(specter, dict_largest, namefile, P_profile, weight_f
     ax1.set_ylabel("Mean of brightness temperature (K)", fontsize=12)
     ax2.set_ylabel("Frequency of selection")
     ax1.set_xlabel("Channel number")
+    fig.set_figheight(6)
+    fig.set_figwidth(25)
+    plt.savefig(f'storage/chan_selection_outputs/{namefile}.png')"""
+
+def plot_combined_histogram(specter, dict_largest, namefile, P_profile, weight_functions, chan_min, chan_max):
+    fig, (ax1, ax3) = plt.subplots(1,2, gridspec_kw={'width_ratios': [5, 1]})
+    ax2 = ax1.twinx()
+    axup = ax1.twiny()
+
+    ax1.add_patch(Rectangle((chan_min,float(min(specter)[0])-30.), chan_max-chan_min, float(max(specter)[0]-min(specter)[0])+30., facecolor="cornflowerblue", alpha=0.1))
+    ax1.plot(specter, c='black', alpha=0.6)
+
+    channels = list(dict_largest.keys())
+    columns = list(next(iter(dict_largest.values())).keys())
+    bottom = [0] * len(channels)
+    colors = plt.cm.tab10.colors
+
+    for i, col in enumerate(columns):
+        col_values = [dict_largest[channel][col] for channel in channels]
+        ax2.bar(
+            x=channels,
+            height=col_values,
+            width=12.0,
+            alpha=0.8,
+            color=colors[i % len(colors)],
+            bottom=bottom,
+            label=col
+        )
+        bottom = [b + h for b, h in zip(bottom, col_values)]
+    handles, labels = ax2.get_legend_handles_labels()
+    ax2.legend(handles[::-1], labels[::-1], loc='upper right', bbox_to_anchor=(-0.06, 1))
+
+    for k in list(weight_functions.keys()):
+        color=colors[dict_largest[k].index.get_loc(dict_largest[k].idxmax()) % len(colors)]
+        ax3.plot(weight_functions[k], P_profile[1:-1], alpha=1, label=k, c=color)#[1:-1]
+    ax3.legend(bbox_to_anchor=(1.04, 1), fontsize=7)
+    axup.set_xlim((chan_min, chan_max))
+    ax1.set_xlim((chan_min, chan_max))
+    ax1.set_ylim((min(specter)-25, max(specter)))
+    ax2.set_ylim((0, 228))
+    ax3.invert_yaxis()
+    key_list = [list(dict_largest.keys())[k]for k in range(len(dict_largest))]
+    #axup.set_xticks(key_list, labels=key_list, rotation=60)
+    ax1.set_ylabel("Mean of brightness temperature (K)", fontsize=18)
+    ax2.set_ylabel("Frequency of selection", fontsize=18)
+    ax1.set_xlabel("Channel number", fontsize=18)
     fig.set_figheight(6)
     fig.set_figwidth(25)
     plt.savefig(f'storage/chan_selection_outputs/{namefile}.png')

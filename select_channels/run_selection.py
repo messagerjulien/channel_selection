@@ -27,16 +27,32 @@ elif params.band == 'left':
 elif params.band == 'right':
     chan_min = chan_max-(chan_max-chan_min)//2
 
+#def get_largest_channels(dataframe, number=30):
+#    total = dataframe.sum(axis=1).nlargest(n=number)
+#    dict_largest = {k: v for k, v in zip(total.index.values, total.values)}
+#    return dict_largest
+
 def get_largest_channels(dataframe, number=30):
     total = dataframe.sum(axis=1).nlargest(n=number)
-    dict_largest = {k: v for k, v in zip(total.index.values, total.values)}
+    dict_largest = {}
+    for channel in total.index :
+        dict_largest[channel] = dataframe.loc[channel]
     return dict_largest
 
 def get_largest_by_band(dataframe, number=30):
     dict_largest = {}
     for column in params.layers[1:] :
-        prouton = dataframe.nlargest(n=number//len(params.layers[1:]), columns=[column])
-        dict_largest.update({k: v for k, v in zip(prouton.index.values, prouton[column].values)})
+        prouton = dataframe.nlargest(n=number, columns=[column])
+        i=0
+        objectif=0
+        while objectif!=3 :
+            if prouton.index.values[i] in list(dict_largest.keys()):
+                i+=1
+            elif prouton.index.values[i] not in list(dict_largest.keys()):
+                dict_largest[prouton.index.values[i]] = prouton.loc[prouton.index[i]]
+                i+=1
+                objectif+=1
+        
     return dict_largest
 
 
@@ -53,11 +69,21 @@ else :
 
 big_df.weight_norm_value
 big_df = big_df.loc[big_df.chan_num.isin(list(dict_largest.keys()))]
-mean_weight_func = {}
 P_profile = np.mean(big_df.p_prof)
-for k in list(dict_largest.keys()):
-    mean_weight_func[k] = (np.mean(big_df.weight_norm_value.loc[big_df.chan_num==k]))
-    mean_weight_func[k] = mean_weight_func[k]/np.max(mean_weight_func[k])
+
+if params.peak == 'pressure_peak':
+    mean_weight_func = {}
+    for k in list(dict_largest.keys()):
+        mean_weight_func[k] = (np.mean(big_df.weight_norm_value.loc[big_df.chan_num==k]))
+        mean_weight_func[k] = mean_weight_func[k]/np.max(mean_weight_func[k])
+elif params.peak == 'jacobian_peak':
+    mean_jacobian = {}
+    for k in list(dict_largest.keys()):
+        mean_jacobian[k] = (np.mean(big_df.q_jacob_scaled_per_chan.loc[big_df.chan_num==k]))
+        mean_jacobian[k] = mean_jacobian[k][1:-1]/np.max(np.abs(mean_jacobian[k]))
+    mean_weight_func = mean_jacobian
+    type_of_selection += '_test'
+
 
 with open('/cnrm/obs/data1/messagerj/iasi_channels_314', 'r') as file:
     data = file.read()
@@ -73,4 +99,6 @@ print(f'LE NOMBRE DE MACHIN MACHIN EST {compteur_314} .........................'
 
 
 #plot_largest_channels(dict_largest)
+chan_min = 2261
+chan_max = 5421
 plot_combined_histogram(df_mean.values, dict_largest, namefile+type_of_selection, P_profile, mean_weight_func, chan_min, chan_max)
